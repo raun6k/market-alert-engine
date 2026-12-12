@@ -1,7 +1,6 @@
 #!/bin/sh
-# Installs or updates the engine on a Debian or Ubuntu server. Run as root.
-#
-# Before the first run, create these two files:
+# Installs or updates the engine on an Ubuntu server. "make deploy" runs it as
+# root, after "make server-config" has created the two files it needs:
 #   /etc/alertengine.env       API_KEY=<your Twelve Data key>
 #   /etc/alertengine.hostname  the public host name, for example 203-0-113-7.sslip.io
 set -eu
@@ -11,6 +10,17 @@ test -s /etc/alertengine.hostname || { echo "/etc/alertengine.hostname is missin
 chmod 600 /etc/alertengine.env
 
 command -v caddy >/dev/null || { apt-get update && apt-get install -y caddy; }
+
+# Ubuntu images on Oracle Cloud reject everything but SSH in the server's own
+# firewall, in addition to the security list of the cloud network.
+if iptables -S INPUT | grep -q -- '-j REJECT'; then
+	for port in 80 443; do
+		iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null ||
+			iptables -I INPUT -p tcp --dport "$port" -j ACCEPT
+	done
+	if command -v netfilter-persistent >/dev/null; then netfilter-persistent save; fi
+fi
+
 id alertengine >/dev/null 2>&1 || useradd --system --home /var/lib/alertengine --shell /usr/sbin/nologin alertengine
 
 mkdir -p /opt/alertengine

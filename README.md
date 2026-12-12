@@ -33,8 +33,18 @@ The full API and rule schema are in [`api/openapi.yaml`](api/openapi.yaml), serv
 | --- | --- |
 | `make check` | `gofmt`, `go vet`, `golangci-lint`, `go test -race` (`make tools` installs the linter) |
 | `make kill-test` | Kills the engine during eval ticks and compares every alert with a reference |
-| `make deploy HOST=...` | Installs on a Debian or Ubuntu server with systemd and Caddy; see [`deploy/install.sh`](deploy/install.sh) |
 | `LIVE_API_KEY=demo go test ./app/marketdata -run MatchAPI -v` | Compares our indicators with the real API |
+
+## Deploy
+
+For an Ubuntu server on Oracle Cloud, ARM or x86, with ports 80 and 443 open in its security list:
+
+```bash
+make server-config HOST=ubuntu@<ip> DOMAIN=<ip-with-dashes>.sslip.io   # once; sends API_KEY from .env
+make deploy HOST=ubuntu@<ip>
+```
+
+[`deploy/install.sh`](deploy/install.sh) sets up systemd, which restarts the engine within seconds, and Caddy, which provides HTTPS and holds requests during a restart.
 
 ## Levels
 
@@ -42,15 +52,17 @@ Nothing is claimed until it passes on the public URL.
 
 | Level | Built | Tested so far |
 | --- | --- | --- |
-| 1 Daily data | yes | Public evals for AAPL, BTC/USD and EUR/USD against the real API |
-| 2 Stream | yes | Public evals against a fake WebSocket server |
-| 3 Restart | yes | Public evals as above, and `make kill-test` |
+| 1 Daily data | yes | All public evals against the real API |
+| 2 Stream | yes | All public evals against the real WebSocket |
+| 3 Restart | yes | Public evals on the real stream, and `make kill-test` |
 | 4 Stream indicators | yes | All six within 0.001% of the API on every interval |
 | 5 Scale | by design | Not load tested |
-| 6 Fundamentals | yes | Public eval F02 against the real API |
+| 6 Fundamentals | yes | All public evals against the real API |
 | 7 Credit limit at scale | partly | Limiter, caching and shared requests are tested; a full refresh is not |
 | 8 News and earnings | earnings only | Through `field` |
 | 9 UI | no | |
+
+**Latency on the live stream:** Twelve Data stamps each forex and crypto tick with the start of its minute, so `detected_at - triggered_at` can reach 60 s however fast the engine is. `triggered_at` keeps the provider's time.
 
 Known limits: 1h candles start on the full hour in UTC, while the API starts them at the exchange's opening time for stocks. A rule cannot mix intraday indicators with daily ones.
 
