@@ -1,0 +1,26 @@
+[Unit]
+Description=Market alert engine
+After=network-online.target
+Wants=network-online.target
+# Restart for ever: the default limit gives up after a few quick crashes.
+StartLimitIntervalSec=0
+
+[Service]
+User=alertengine
+EnvironmentFile=/etc/alertengine.env
+Environment=ADDR=127.0.0.1:8080
+Environment=DATABASE_PATH=/var/lib/alertengine/alertengine.db
+Environment=STREAM_ENABLED=true
+Environment=PPROF_ADDR=127.0.0.1:6060
+ExecStart=/opt/alertengine/alertengine serve
+Restart=always
+RestartSec=1
+TimeoutStopSec=15
+StateDirectory=alertengine
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,8 @@
+# HOSTNAME is replaced by install.sh.
+HOSTNAME {
+	reverse_proxy 127.0.0.1:8080 {
+		# Hold requests while the engine restarts instead of answering 502.
+		lb_try_duration 15s
+		lb_try_interval 250ms
+	}
+}
